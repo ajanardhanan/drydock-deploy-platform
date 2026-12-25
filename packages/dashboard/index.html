@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DryDock — 500-Component Banking Ephemeral Console</title>
+  <style>
+    @layer base, theme, layout, components;
+
+    @layer theme {
+      :root {
+        color-scheme: dark;
+        --bg: #070c17;
+        --panel: #0f172a;
+        --surface: #16223a;
+        --surface-hover: #1d2d4d;
+        --border: rgba(148, 163, 184, 0.16);
+        --border-strong: rgba(148, 163, 184, 0.3);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --bright: #f8fafc;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.15);
+        --violet: #a78bfa;
+        --violet-soft: rgba(167, 139, 250, 0.15);
+        --emerald: #34d399;
+        --emerald-soft: rgba(52, 211, 153, 0.15);
+        --amber: #fbbf24;
+        --amber-soft: rgba(251, 191, 36, 0.16);
+        --rose: #fb7185;
+        --rose-soft: rgba(251, 113, 133, 0.15);
+        --mono: Consolas, "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+        --radius: 13px;
+      }
+    }
+
+    @layer base {
+      html, body, header, main, nav, section, article, div, form, input, select, button, table, th, td, pre, dialog {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+    }
+
+    @layer layout {
+      header {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 30;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: safe center;
+        gap: 12px;
+        padding-block: 12px;
+        padding-inline: 24px;
+        background: color-mix(in srgb, var(--panel) 94%, transparent);
+        backdrop-filter: blur(12px);
+        border-block-end: 1px solid var(--border);
+      }
+
+      .page {
+        max-inline-size: 1620px;
+        margin-inline: auto;
+        padding: 18px 24px 44px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+      }
+
+      .split-view {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      @media (max-width: 1180px) {
+        .split-view { grid-template-columns: 1fr; }
+      }
+
+      .domain-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
+      }
+
+      .hotspot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 14px;
+      }
+
+      .finops-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      @media (max-width: 1020px) {
+        .finops-grid { grid-template-columns: 1fr; }
+      }
+    }
+
+    @layer components {
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        color: var(--bright);
+        font-size: 1.05rem;
+      }
+
+      .brand-badge {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        background: var(--violet-soft);
+        color: var(--violet);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .global-search {
+        flex: 1 1 280px;
+        max-inline-size: 460px;
+        position: relative;
+      }
+
+      .global-search input {
+        inline-size: 100%;
+        padding: 8px 62px 8px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--bright);
+        font-size: 0.83rem;
+      }
+
+      .kbd-hint {
+        position: absolute;
+        inset-inline-end: 9px;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+      }
+
+      .kpi-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 13px 16px;
+        display: grid;
+        gap: 3px;
+      }
+
+      .kpi-label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .kpi-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--bright);
+        letter-spacing: -0.02em;
+      }
+
+      .kpi-sub { font-size: 0.77rem; color: var(--muted); }
+
+      /* Primary 5-View Navigation Bar */
+      .primary-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 5px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .nav-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .nav-tab:hover { color: var(--bright); background: var(--surface); }
+
+      .nav-tab[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+      }
+
+      .nav-count {
+        padding: 1px 7px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        background: rgba(148, 163, 184, 0.16);
+        color: var(--bright);
+      }
+
+      .nav-count.warn { background: var(--rose-soft); color: var(--rose); }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.69rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .pill-eph { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+      .pill-t2 { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.4); }
+      .pill-base { background: rgba(148, 163, 184, 0.1); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.16); }
+      .pill-ok { background: var(--emerald-soft); color: var(--emerald); }
+      .pill-err { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.35); }
+      .pill-team { background: var(--violet-soft); color: var(--violet); }
+
+      .mono { font-family: var(--mono); font-size: 0.79rem; }
+
+      .btn-primary {
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: none;
+        background: var(--accent);
+        color: #082f49;
+        font-weight: 700;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+      .btn-primary:hover { filter: brightness(1.08); }
+
+      .btn-sm {
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-sm:hover { border-color: var(--accent); color: var(--bright); }
+      .btn-danger { border-color: rgba(251, 113, 133, 0.45); color: var(--rose); }
+
+      h2 { margin: 0 0 10px; font-size: 0.96rem; color: var(--bright); }
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: safe center;
+        gap: 10px;
+        margin-block-end: 12px;
+      }
+      .section-head h2 { margin: 0; }
+
+      /* Faceted Filters */
+      .facet-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-block-end: 12px;
+      }
+
+      .facet-btn {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .facet-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--bright);
+      }
+
+      .facet-select {
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--bright);
+        font-size: 0.78rem;
+      }
+
+      /* Sparse Diff Table */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+
+      table.sparse {
+        inline-size: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+      }
+
+      table.sparse th, table.sparse td {
+        padding: 10px 11px;
+        border-block-end: 1px solid var(--border);
+        text-align: start;
+        vertical-align: top;
+      }
+
+      table.sparse th {
+        background: #0b1222;
+        color: var(--muted);
+        font-size: 0.71rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+
+      table.sparse tbody tr { cursor: pointer; transition: background-color 120ms ease; }
+      table.sparse tbody tr:hover { background: var(--surface-hover); }
+      table.sparse tbody tr.selected { background: rgba(56, 189, 248, 0.12); box-shadow: inset 3px 0 0 var(--accent); }
+
+      .delta-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+
+      /* Ego-Centric Blast Radius Graph */
+      .ego-graph {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1fr;
+        gap: 10px;
+        margin: 12px 0;
+        padding: 12px;
+        border-radius: 10px;
+        background: #060b14;
+        border: 1px solid var(--border);
+      }
+
+      @media (max-width: 720px) {
+        .ego-graph { grid-template-columns: 1fr; }
+      }
+
+      .ego-col {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .ego-col-title {
+        font-size: 0.69rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        font-weight: 700;
+        padding-block-end: 4px;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .ego-node {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 0.76rem;
+      }
+
+      .ego-node.overlay {
+        border-color: var(--accent);
+        background: rgba(56, 189, 248, 0.12);
+      }
+
+      .ego-node.overlay.t2 {
+        border-color: var(--amber);
+        background: rgba(251, 191, 36, 0.12);
+      }
+
+      .ego-node.downstream {
+        border-color: rgba(52, 211, 153, 0.45);
+        background: rgba(52, 211, 153, 0.08);
+      }
+
+      .ego-hidden-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 11px;
+        border-radius: 8px;
+        background: rgba(148, 163, 184, 0.08);
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-block-end: 12px;
+      }
+
+      /* Sub-tabs inside Inspector */
+      .sub-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        border-block-end: 1px solid var(--border);
+        margin-block-end: 10px;
+      }
+
+      .sub-tabs button[role="tab"] {
+        position: relative;
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        padding: 7px 11px;
+        font-weight: 600;
+        font-size: 0.79rem;
+        cursor: pointer;
+      }
+
+      .sub-tabs button[role="tab"][aria-selected="true"] { color: var(--accent); }
+      .sub-tabs button[role="tab"][aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        border-block-end: 2px solid var(--accent);
+      }
+
+      pre {
+        background: #060b14;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 12px;
+        overflow-x: auto;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: #cbd5e1;
+        max-block-size: 250px;
+        margin: 0;
+      }
+
+      /* Hotspot & Domain Cards */
+      .hotspot-card, .domain-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+      }
+
+      .hotspot-card.conflict { border-color: rgba(251, 191, 36, 0.55); }
+      .domain-card { cursor: pointer; transition: border-color 140ms ease, transform 120ms ease; }
+      .domain-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+      .heat-bar {
+        block-size: 6px;
+        border-radius: 999px;
+        background: #0b1222;
+        overflow: hidden;
+      }
+
+      .heat-fill {
+        block-size: 100%;
+        background: linear-gradient(90deg, var(--accent), var(--violet));
+      }
+
+      /* Multi-Hop Route Tracer */
+      .tracer-controls {
+        display: grid;
+        grid-template-columns: minmax(240px, 1fr) minmax(260px, 1.2fr) auto;
+        gap: 12px;
+        align-items: end;
+        margin-block-end: 16px;
+      }
+
+      @media (max-width: 900px) {
+        .tracer-controls { grid-template-columns: 1fr; }
+      }
+
+      .hop-chain {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+
+      .hop-card {
+        padding: 13px;
+        border-radius: 10px;
+        background: #060b14;
+        border: 1px solid var(--border-strong);
+        display: grid;
+        gap: 6px;
+      }
+
+      .hop-card.hit { border-color: var(--amber); background: rgba(251, 191, 36, 0.08); }
+      .hop-card.fallback { border-color: var(--emerald); background: rgba(52, 211, 153, 0.07); }
+
+      /* Blocked Guardrails Cards */
+      .block-item {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(251, 113, 133, 0.07);
+        border: 1px solid rgba(251, 113, 133, 0.35);
+        display: grid;
+        gap: 5px;
+      }
+
+      /* Native Modal Dialog */
+      dialog#deploy-dialog {
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--border-strong);
+        border-radius: 14px;
+        padding: 20px 22px;
+        inline-size: min(540px, 94vw);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      }
+
+      dialog#deploy-dialog::backdrop {
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(4px);
+      }
+
+      label.field-label {
+        display: block;
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin: 10px 0 4px;
+      }
+
+      input[type="text"], select {
+        inline-size: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--bright);
+        font-size: 0.84rem;
+      }
+
+      .picker-list {
+        max-block-size: 165px;
+        overflow-y: auto;
+        display: grid;
+        gap: 5px;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #080f1e;
+      }
+
+      .picker-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 8px;
+        border-radius: 6px;
+        background: var(--surface);
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+
+      .alert {
+        margin-block-start: 12px;
+        padding: 11px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        display: none;
+      }
+      .alert.show { display: block; }
+      .alert-err { background: var(--rose-soft); border: 1px solid rgba(251, 113, 133, 0.45); color: #fecdd3; }
+      .alert-ok { background: var(--emerald-soft); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+
+      [hidden] { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>DryDock</span>
+      <span class="brand-badge">500-Component Banking Console</span>
+    </div>
+
+    <div class="global-search">
+      <input type="search" id="global-search" placeholder="Search 500 services, PRs, teams, domains, branches...">
+      <span class="kbd-hint">Ctrl+K</span>
+    </div>
+
+    <div class="header-actions">
+      <span id="hdr-catalog" class="pill pill-base">500 Services</span>
+      <span id="hdr-prs" class="pill pill-ok">0 Active PRs</span>
+      <button type="button" class="btn-sm" id="sweep-btn">Run TTL Reaper</button>
+      <button type="button" class="btn-primary" id="open-deploy-btn">+ Deploy PR Overlay</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- Executive KPI Strip -->
+    <section class="kpi-grid" aria-label="Platform KPIs">
+      <article class="kpi-card">
+        <span class="kpi-label">Active PR Sandboxes</span>
+        <span class="kpi-value" id="kpi-prs">0</span>
+        <span class="kpi-sub" id="kpi-domains">Across 0 banking domains</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Minimal-Diff Compute Savings</span>
+        <span class="kpi-value" id="kpi-slices">0 slices</span>
+        <span class="kpi-sub" id="kpi-saved">vs. 0 full-copy pods</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Data Tiers &amp; Async Isolation</span>
+        <span class="kpi-value" id="kpi-tiers">0 T1 / 0 T2</span>
+        <span class="kpi-sub" id="kpi-sns">0 SNS Filter Policies · Zero draining</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Live Combined AWS Spend</span>
+        <span class="kpi-value" id="kpi-cost" style="color:var(--emerald);">$0.00/hr</span>
+        <span class="kpi-sub" id="kpi-savings">vs. full-copy environments</span>
+      </article>
+    </section>
+
+    <!-- Primary 5-View Navigation -->
+    <nav class="primary-nav" role="tablist" aria-label="Console views">
+      <button type="button" class="nav-tab" role="tab" data-view="view-sandboxes" aria-selected="true">
+        1. Active Sandboxes <span class="nav-count" id="cnt-sandboxes">0</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" data-view="view-hotspots" aria-selected="false">
+        2. Service Hotspots <span class="nav-count" id="cnt-hotspots">0</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" data-view="view-domains" aria-selected="false">
+        3. Domain Heatmap <span class="nav-count" id="cnt-domains">10</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" data-view="view-tracer" aria-selected="false">
+        4. Multi-Hop Route Tracer
+      </button>
+      <button type="button" class="nav-tab" role="tab" data-view="view-finops" aria-selected="false">
+        5. FinOps &amp; Guardrails Inbox <span class="nav-count warn" id="cnt-blocks">0</span>
+      </button>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 1: ACTIVE SANDBOXES (SPARSE DIFF TABLE + EGO-CENTRIC GRAPH)   -->
+    <!-- ================================================================== -->
+    <section id="view-sandboxes" class="split-view">
+      <div class="card">
+        <div class="section-head">
+          <h2>Active PR Sandboxes (Sparse Delta View — Untouched Baseline Collapsed)</h2>
+          <span class="mono" style="color:var(--muted);" id="sparse-count">0 shown</span>
+        </div>
+
+        <div class="facet-bar">
+          <select id="filter-domain" class="facet-select" aria-label="Filter by banking domain">
+            <option value="ALL">All Banking Domains</option>
+          </select>
+          <button type="button" class="facet-btn active" data-tier="ALL">All Tiers</button>
+          <button type="button" class="facet-btn" data-tier="T1">T1 Logical ($0)</button>
+          <button type="button" class="facet-btn" data-tier="T2">T2 Schema Clone</button>
+          <button type="button" class="facet-btn" data-tier="MULTI">Multi-Repo PRs</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="sparse">
+            <thead>
+              <tr>
+                <th>PR / Sandbox</th>
+                <th>Squad &amp; Domain</th>
+                <th>Overlaid Services (Delta Only)</th>
+                <th>Tier</th>
+                <th>TTL</th>
+                <th>Cost</th>
+              </tr>
+            </thead>
+            <tbody id="sparse-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Column: Ego-Centric Blast Radius Inspector -->
+      <div class="card" id="inspector">
+        <div class="section-head">
+          <div>
+            <h2 id="insp-title">Select a Sandbox</h2>
+            <div id="insp-meta" class="mono" style="color:var(--accent);margin-top:3px;"></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm" id="trace-this-btn">Trace Route →</button>
+            <button type="button" class="btn-sm" id="extend-btn">+60m</button>
+            <button type="button" class="btn-sm btn-danger" id="destroy-btn">Destroy</button>
+          </div>
+        </div>
+
+        <div class="ego-graph" id="ego-graph"></div>
+        <div class="ego-hidden-banner" id="ego-banner"></div>
+
+        <div class="sub-tabs" role="tablist" aria-label="Sandbox generated artifacts">
+          <button type="button" role="tab" data-panel="panel-sns" aria-selected="true">SNS/SQS Filters</button>
+          <button type="button" role="tab" data-panel="panel-data" aria-selected="false">5-Engine Data Plan</button>
+          <button type="button" role="tab" data-panel="panel-istio" aria-selected="false">Istio YAML</button>
+          <button type="button" role="tab" data-panel="panel-guard" aria-selected="false">Guardrails</button>
+        </div>
+
+        <div id="panel-sns" role="tabpanel"><pre id="out-sns"></pre></div>
+        <div id="panel-data" role="tabpanel" hidden><pre id="out-data"></pre></div>
+        <div id="panel-istio" role="tabpanel" hidden><pre id="out-istio"></pre></div>
+        <div id="panel-guard" role="tabpanel" hidden><pre id="out-guard"></pre></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 2: SERVICE HOTSPOTS & CONTENTION (INVERTED INDEX)             -->
+    <!-- ================================================================== -->
+    <section id="view-hotspots" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>Active Service Hotspots (Inverted Index — Sorted by Concurrent PR Contention)</h2>
+          <span class="pill pill-t2" id="hotspot-conflict-badge">0 schema conflicts</span>
+        </div>
+        <div class="hotspot-grid" id="hotspot-grid"></div>
+
+        <details style="margin-top:16px;padding:12px 14px;border-radius:10px;background:#09101f;border:1px solid var(--border);">
+          <summary style="cursor:pointer;font-weight:700;color:var(--muted);font-size:0.84rem;" id="untouched-summary">
+            480+ Untouched Baseline Services (0 Active PR Overlays) — Click to browse
+          </summary>
+          <div style="margin-top:10px;">
+            <input type="search" id="untouched-search" placeholder="Filter untouched baseline services..." style="max-inline-size:340px;margin-bottom:10px;">
+            <div id="untouched-list" class="delta-chips" style="max-block-size:210px;overflow-y:auto;"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 3: BANKING DOMAIN HEATMAP (10 DOMAINS = 500 SERVICES)         -->
+    <!-- ================================================================== -->
+    <section id="view-domains" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>Banking Domain Heatmap (500 Components Across 10 Domains)</h2>
+          <span class="mono" style="color:var(--muted);">Click any domain card to filter Active Sandboxes</span>
+        </div>
+        <div class="domain-grid" id="domain-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 4: MULTI-HOP ROUTE TRACER (AUTOCOMPLETE OVER 500 SERVICES)    -->
+    <!-- ================================================================== -->
+    <section id="view-tracer" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>Multi-Hop Request &amp; Event Route Tracer (Across All 500 Services)</h2>
+          <span class="pill pill-ok">W3C baggage + AWS SNS Filter Policies</span>
+        </div>
+
+        <div class="tracer-controls">
+          <div>
+            <label class="field-label" for="tr-sandbox" style="margin-top:0;">Incoming Sandbox Context (baggage / sandbox_id)</label>
+            <select id="tr-sandbox"></select>
+          </div>
+          <div>
+            <label class="field-label" for="tr-service" style="margin-top:0;">Entry Service (Autocomplete across 500 services)</label>
+            <input type="text" id="tr-service" list="services-datalist" value="" placeholder="Type any registered service name...">
+            <datalist id="services-datalist"></datalist>
+          </div>
+          <button type="button" class="btn-primary" id="tr-run-btn" style="padding:9px 16px;">Trace Multi-Hop Chain</button>
+        </div>
+
+        <div class="delta-chips" style="margin-bottom:14px;" id="tr-quick-chips"></div>
+        <div class="hop-chain" id="tr-output"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 5: FINOPS & GUARDRAILS INBOX                                  -->
+    <!-- ================================================================== -->
+    <section id="view-finops" hidden>
+      <div class="finops-grid">
+        <div class="card">
+          <div class="section-head">
+            <h2>Shift-Left Banking Guardrails — Blocked PR Feed (HTTP 422)</h2>
+            <span class="pill pill-err" id="blocks-pill">0 Blocked</span>
+          </div>
+          <div id="blocks-list" style="display:grid;gap:10px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Top-Spend Sandboxes &amp; TTL Leaderboard</h2>
+            <span class="pill pill-ok">Auto-Reaper Enforced</span>
+          </div>
+          <div class="table-wrap">
+            <table class="sparse">
+              <thead>
+                <tr>
+                  <th>PR &amp; Squad</th>
+                  <th>Tier / Clones</th>
+                  <th>TTL Left</th>
+                  <th>Spend/hr</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="spend-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Dialog: Deploy New Ephemeral PR Overlay (500-service picker) -->
+  <dialog id="deploy-dialog">
+    <div class="section-head">
+      <h2>Deploy New Minimal-Diff PR Overlay</h2>
+      <button type="button" class="btn-sm" id="close-deploy-btn">✕ Close</button>
+    </div>
+    <form id="create-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="field-label" for="sb-id" style="margin-top:0;">Sandbox ID / PR Tag</label>
+          <input type="text" id="sb-id" value="pr-160" required>
+        </div>
+        <div>
+          <label class="field-label" for="sb-team" style="margin-top:0;">Engineering Squad</label>
+          <input type="text" id="sb-team" value="Card Issuing Squad" required>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="field-label" for="sb-owner">Accountable Owner</label>
+          <input type="text" id="sb-owner" placeholder="engineer@platform.dev" required>
+        </div>
+        <div>
+          <label class="field-label" for="sb-branch">Git Branch</label>
+          <input type="text" id="sb-branch" value="feat/3ds-challenge-v2" required>
+        </div>
+      </div>
+
+      <label class="field-label" for="picker-search">Search &amp; Pick Changed Services (out of 500)</label>
+      <input type="text" id="picker-search" placeholder="Type to filter 500 services (e.g. card-auth, pix, ledger)...">
+      <div id="picker-selected" class="delta-chips" style="margin:8px 0;"></div>
+      <div id="picker-list" class="picker-list"></div>
+
+      <label class="field-label" for="sb-db-class">Requested Aurora DB Class (Test Banking Guardrails)</label>
+      <select id="sb-db-class">
+        <option value="db.serverless">db.serverless (Approved)</option>
+        <option value="db.t4g.medium">db.t4g.medium (Approved)</option>
+        <option value="db.r6g.large">db.r6g.large (Approved)</option>
+        <option value="db.r6g.16xlarge">db.r6g.16xlarge (Triggers Guardrail Block!)</option>
+      </select>
+
+      <div style="display:flex;gap:14px;margin-top:12px;font-size:0.8rem;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="sb-schema"> Schema Migration (Tier-2 DB Clone)
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="sb-public"> Public DB (Triggers Guardrail Block!)
+        </label>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%;margin-top:14px;padding:10px;">Validate Guardrails &amp; Create Sandbox</button>
+      <div id="form-alert" class="alert" role="status"></div>
+    </form>
+  </dialog>
+
+  <script>
+    let catalog = [];
+    let catalogMap = new Map();
+    let reverseDeps = new Map(); // svc -> upstream callers[]
+    let sandboxes = [];
+    let blockedEvents = [];
+    let selectedId = null;
+    let activeTierFilter = 'ALL';
+    let activeDomainFilter = 'ALL';
+    let globalQuery = '';
+    let pickerSelected = new Set();
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      return { status: res.status, data: await res.json() };
+    }
+
+    function getTeam(sb) { return sb.team || (sb.groupTag ? `Multi-Repo (${sb.groupTag})` : 'Platform'); }
+    function hasTier2(sb) { return (sb.dataIsolationPlan || []).some((d) => d.tier === 'tier2-isolated'); }
+    function getSandboxDomains(sb) {
+      const set = new Set();
+      for (const ov of sb.overlays) {
+        const svc = catalogMap.get(ov.serviceName);
+        if (svc?.domain) set.add(svc.domain);
+      }
+      return Array.from(set);
+    }
+    function minutesLeft(iso) {
+      const diff = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+      return diff >= 60 ? `${Math.floor(diff / 60)}h ${diff % 60}m` : `${diff}m`;
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.primary-nav .nav-tab').forEach((btn) => {
+        btn.setAttribute('aria-selected', String(btn.dataset.view === viewId));
+      });
+      ['view-sandboxes', 'view-hotspots', 'view-domains', 'view-tracer', 'view-finops'].forEach((id) => {
+        document.getElementById(id).hidden = id !== viewId;
+      });
+    }
+
+    async function loadAll() {
+      const [svcRes, sbRes, blkRes] = await Promise.all([
+        api('/api/v1/services'),
+        api('/api/v1/sandboxes'),
+        api('/api/v1/guardrails/blocks'),
+      ]);
+
+      catalog = svcRes.data.services;
+      catalogMap = new Map(catalog.map((s) => [s.name, s]));
+      reverseDeps = new Map();
+      for (const s of catalog) {
+        for (const dep of s.dependsOn || []) {
+          if (!reverseDeps.has(dep)) reverseDeps.set(dep, []);
+          reverseDeps.get(dep).push(s.name);
+        }
+      }
+
+      sandboxes = sbRes.data.sandboxes;
+      blockedEvents = blkRes.data.blocks || [];
+
+      populateStaticLists();
+      renderKpis();
+      renderSparseTable();
+      renderHotspots();
+      renderDomains();
+      renderFinops();
+      renderTracerOptions();
+
+      if (sandboxes.length) {
+        if (!selectedId || !sandboxes.some((s) => s.sandboxId === selectedId)) {
+          await inspectSandbox(sandboxes[0].sandboxId);
+        } else {
+          await inspectSandbox(selectedId);
+        }
+      }
+      runTrace();
+    }
+
+    function populateStaticLists() {
+      const domains = Array.from(new Set(catalog.map((s) => s.domain))).sort();
+      const sel = document.getElementById('filter-domain');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">All Banking Domains (${domains.length})</option>` +
+        domains.map((d) => `<option value="${d}">${d}</option>`).join('');
+      if (prev && domains.includes(prev)) sel.value = prev;
+
+      document.getElementById('services-datalist').innerHTML = catalog.map((s) =>
+        `<option value="${s.name}">${s.domain} · ${s.kind}</option>`
+      ).join('');
+
+      renderPicker();
+    }
+
+    function renderKpis() {
+      const totalSvcs = catalog.length;
+      const prCount = sandboxes.length;
+      const domains = new Set(sandboxes.flatMap(getSandboxDomains));
+      const slices = sandboxes.reduce((a, s) => a + s.overlays.length, 0);
+      const fullCopy = prCount * totalSvcs;
+      const savedPct = fullCopy > 0 ? (((fullCopy - slices) / fullCopy) * 100).toFixed(2) : '0.00';
+      const t2 = sandboxes.filter(hasTier2).length;
+      const t1 = prCount - t2;
+      const snsCount = sandboxes.reduce((a, s) => a + (s.snsFilters?.length || 0), 0);
+      const cost = sandboxes.reduce((a, s) => a + (s.guardrails?.estimatedHourlyCostUsd || 0), 0);
+
+      const hotServices = new Set(sandboxes.flatMap((s) => s.overlays.map((o) => o.serviceName)));
+
+      document.getElementById('hdr-catalog').textContent = `${totalSvcs} Services · 10 Domains`;
+      document.getElementById('hdr-prs').textContent = `${prCount} Active PRs`;
+      document.getElementById('cnt-sandboxes').textContent = prCount;
+      document.getElementById('cnt-hotspots').textContent = hotServices.size;
+      document.getElementById('cnt-blocks').textContent = blockedEvents.length;
+
+      document.getElementById('kpi-prs').textContent = prCount;
+      document.getElementById('kpi-domains').textContent = `Across ${domains.size} banking domains · ${new Set(sandboxes.map(getTeam)).size} squads`;
+      document.getElementById('kpi-slices').textContent = `${slices} / ${fullCopy.toLocaleString()}`;
+      document.getElementById('kpi-saved').textContent = `${savedPct}% compute saved vs. full-copy envs`;
+      document.getElementById('kpi-tiers').textContent = `${t1} T1 / ${t2} T2`;
+      document.getElementById('kpi-sns').textContent = `${snsCount} SNS Filter Policies · Zero queue draining`;
+      document.getElementById('kpi-cost').textContent = `$${cost.toFixed(2)}/hr`;
+      document.getElementById('kpi-savings').textContent = `vs. ~$${(prCount * 18).toFixed(0)}/hr for ${prCount} full copies`;
+    }
+
+    function getFilteredSandboxes() {
+      return sandboxes.filter((sb) => {
+        if (activeTierFilter === 'T1' && hasTier2(sb)) return false;
+        if (activeTierFilter === 'T2' && !hasTier2(sb)) return false;
+        if (activeTierFilter === 'MULTI' && !sb.groupTag) return false;
+        const doms = getSandboxDomains(sb);
+        if (activeDomainFilter !== 'ALL' && !doms.includes(activeDomainFilter)) return false;
+        if (!globalQuery) return true;
+        const hay = `${sb.sandboxId} ${getTeam(sb)} ${sb.owner} ${doms.join(' ')} ${sb.overlays.map((o) => `${o.serviceName} ${o.branch}`).join(' ')}`.toLowerCase();
+        return hay.includes(globalQuery);
+      });
+    }
+
+    function renderSparseTable() {
+      const rows = getFilteredSandboxes();
+      document.getElementById('sparse-count').textContent = `${rows.length} of ${sandboxes.length} PRs`;
+      const tbody = document.getElementById('sparse-body');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No PR sandboxes match the current filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((sb) => {
+        const t2 = hasTier2(sb);
+        const doms = getSandboxDomains(sb);
+        const branch = sb.overlays[0]?.branch || 'main';
+        const untouched = Math.max(0, catalog.length - sb.overlays.length);
+        return `<tr data-id="${sb.sandboxId}" class="${sb.sandboxId === selectedId ? 'selected' : ''}">
+          <td>
+            <strong style="color:var(--bright);">${sb.sandboxId}</strong>
+            ${sb.groupTag ? `<span class="pill pill-team" style="margin-left:4px;">multi-repo</span>` : ''}
+            <div class="mono" style="color:var(--muted);font-size:0.72rem;margin-top:2px;">${branch}</div>
+          </td>
+          <td>
+            <span class="pill pill-team">${getTeam(sb)}</span>
+            <div style="font-size:0.73rem;color:var(--muted);margin-top:3px;">${doms.join(' · ')}</div>
+            <div class="mono" style="font-size:0.7rem;color:var(--muted);">${sb.owner}</div>
+          </td>
+          <td>
+            <div class="delta-chips">
+              ${sb.overlays.map((o) => {
+                const svc = catalogMap.get(o.serviceName);
+                const isWorker = svc?.kind === 'sns-sqs-worker';
+                const cls = o.hasSchemaMigration ? 'pill-t2' : 'pill-eph';
+                return `<span class="pill ${cls}">${o.serviceName}${isWorker ? ' [SQS]' : ''}${o.hasSchemaMigration ? ' [DDL]' : ''}</span>`;
+              }).join('')}
+              <span class="pill pill-base">+ ${untouched} baseline</span>
+            </div>
+          </td>
+          <td><span class="pill ${t2 ? 'pill-t2' : 'pill-ok'}">${t2 ? 'T2 Clone' : 'T1 Logical'}</span></td>
+          <td class="mono">${minutesLeft(sb.expiresAt)}</td>
+          <td class="mono" style="color:var(--emerald);">$${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-id]').forEach((tr) => {
+        tr.addEventListener('click', () => inspectSandbox(tr.dataset.id));
+      });
+    }
+
+    async function inspectSandbox(id) {
+      selectedId = id;
+      const { data } = await api(`/api/v1/sandboxes/${encodeURIComponent(id)}`);
+      const sb = data.sandbox;
+      if (!sb) return;
+
+      document.getElementById('insp-title').textContent = `${sb.sandboxId} · ${getTeam(sb)}`;
+      document.getElementById('insp-meta').textContent = `baggage: ${sb.baggageHeader}  |  Owner: ${sb.owner}  |  $${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}/hr`;
+
+      // Compute Ego-Centric 1-Hop Neighborhood (Upstream Callers -> Overlaid PR Services -> Downstream Fallbacks)
+      const overlaySet = new Set(sb.overlays.map((o) => o.serviceName));
+      const upstreamSet = new Set();
+      const downstreamSet = new Set();
+
+      for (const ov of sb.overlays) {
+        const svc = catalogMap.get(ov.serviceName);
+        for (const dep of svc?.dependsOn || []) {
+          if (!overlaySet.has(dep)) downstreamSet.add(dep);
+        }
+        for (const caller of reverseDeps.get(ov.serviceName) || []) {
+          if (!overlaySet.has(caller)) upstreamSet.add(caller);
+        }
+        // Async event fan-out: any catalog worker subscribed to a topic this service publishes
+        for (const topic of svc?.publishesTopics || []) {
+          for (const candidate of catalog) {
+            if (candidate.subscribesTopic === topic && !overlaySet.has(candidate.name)) {
+              downstreamSet.add(candidate.name);
+            }
+          }
+        }
+      }
+
+      const upList = Array.from(upstreamSet);
+      const downList = Array.from(downstreamSet);
+      const shownCount = overlaySet.size + Math.min(upList.length, 5) + downList.length;
+      const hiddenCount = Math.max(0, catalog.length - shownCount);
+
+      document.getElementById('ego-graph').innerHTML = `
+        <div class="ego-col">
+          <div class="ego-col-title">Upstream Callers (Baseline · ${upList.length})</div>
+          ${upList.slice(0, 5).map((name) => `
+            <div class="ego-node">
+              <strong style="color:var(--bright);">${name}</strong>
+              <div class="mono" style="font-size:0.69rem;color:var(--muted);">Forwards baggage →</div>
+            </div>
+          `).join('') || '<div style="font-size:0.75rem;color:var(--muted);">Direct API Gateway / SNS Entry</div>'}
+          ${upList.length > 5 ? `<div class="pill pill-base">+ ${upList.length - 5} more baseline callers</div>` : ''}
+        </div>
+        <div class="ego-col">
+          <div class="ego-col-title">Ephemeral PR Slice (${sb.overlays.length} Modified)</div>
+          ${sb.overlays.map((o) => {
+            const svc = catalogMap.get(o.serviceName);
+            return `<div class="ego-node overlay ${o.hasSchemaMigration ? 't2' : ''}">
+              <div style="display:flex;justify-content:space-between;gap:4px;">
+                <strong style="color:var(--bright);">${o.serviceName}</strong>
+                <span class="pill ${o.hasSchemaMigration ? 'pill-t2' : 'pill-eph'}">${o.hasSchemaMigration ? 'T2' : 'T1'}</span>
+              </div>
+              <div class="mono" style="font-size:0.69rem;color:var(--muted);margin-top:2px;">${svc?.kind || 'service'} · ${svc?.domain || ''}</div>
+              <div class="mono" style="font-size:0.68rem;color:var(--emerald);margin-top:2px;">${(svc?.dataStores || []).map((d) => d.engine).join(', ')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="ego-col">
+          <div class="ego-col-title">Downstream Fallback (Baseline · ${downList.length})</div>
+          ${downList.slice(0, 6).map((name) => {
+            const svc = catalogMap.get(name);
+            return `<div class="ego-node downstream">
+              <strong style="color:var(--bright);">${name}</strong>
+              <div class="mono" style="font-size:0.69rem;color:var(--emerald);">Untouched baseline reused</div>
+              <div class="mono" style="font-size:0.68rem;color:var(--muted);">${svc?.kind || ''} · ${svc?.domain || ''}</div>
+            </div>`;
+          }).join('') || '<div style="font-size:0.75rem;color:var(--muted);">No downstream service hops</div>'}
+          ${downList.length > 6 ? `<div class="pill pill-base">+ ${downList.length - 6} more baseline subscribers</div>` : ''}
+        </div>
+      `;
+
+      document.getElementById('ego-banner').innerHTML = `
+        <span><strong>Ego-Centric Blast Radius:</strong> Showing ${shownCount} relevant nodes out of ${catalog.length} total banking components.</span>
+        <span class="pill pill-base">${hiddenCount} unrelated baseline services hidden</span>
+      `;
+
+      document.getElementById('out-sns').textContent = JSON.stringify(sb.snsFilters, null, 2);
+      document.getElementById('out-data').textContent = JSON.stringify(sb.dataIsolationPlan, null, 2);
+      document.getElementById('out-istio').textContent = sb.istioYaml || '# No HTTP services overlaid in this sandbox.';
+      document.getElementById('out-guard').textContent = JSON.stringify(sb.guardrails, null, 2);
+
+      document.querySelectorAll('#sparse-body tr[data-id]').forEach((tr) => {
+        tr.classList.toggle('selected', tr.dataset.id === selectedId);
+      });
+    }
+
+    function renderHotspots() {
+      const bySvc = new Map();
+      for (const sb of sandboxes) {
+        for (const ov of sb.overlays) {
+          if (!bySvc.has(ov.serviceName)) bySvc.set(ov.serviceName, []);
+          bySvc.get(ov.serviceName).push({ sb, ov });
+        }
+      }
+
+      const sorted = Array.from(bySvc.entries()).sort((a, b) => b[1].length - a[1].length);
+      let conflictCount = 0;
+
+      document.getElementById('hotspot-grid').innerHTML = sorted.map(([svcName, entries]) => {
+        const svc = catalogMap.get(svcName);
+        const t2Entries = entries.filter((e) => e.ov.hasSchemaMigration);
+        const hasConflict = t2Entries.length >= 2;
+        if (hasConflict) conflictCount++;
+        return `<article class="hotspot-card ${hasConflict ? 'conflict' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="color:var(--bright);font-size:0.92rem;">${svcName}</strong>
+              <div style="font-size:0.74rem;color:var(--muted);">${svc?.domain || ''} · ${svc?.kind || ''}</div>
+            </div>
+            <span class="pill pill-eph">${entries.length} concurrent PR${entries.length === 1 ? '' : 's'}</span>
+          </div>
+          ${hasConflict ? `<div class="pill pill-t2">⚠ ${t2Entries.length} Concurrent Tier-2 Schema Migrations (Merge-order warning)</div>` : `<div class="pill pill-ok">✓ Zero collision · ${svc?.kind === 'sns-sqs-worker' ? 'SNS Filter isolated' : 'Istio baggage isolated'}</div>`}
+          <div class="delta-chips">
+            ${entries.map(({ sb, ov }) => `
+              <button type="button" class="facet-btn" data-jump="${sb.sandboxId}" style="border-color:${ov.hasSchemaMigration ? 'var(--amber)' : 'var(--border-strong)'};color:var(--bright);">
+                ${sb.sandboxId} (${getTeam(sb)})${ov.hasSchemaMigration ? ' [DDL]' : ''}
+              </button>
+            `).join('')}
+          </div>
+          <div class="mono" style="font-size:0.71rem;color:var(--muted);">Stores: ${(svc?.dataStores || []).map((d) => `${d.engine}:${d.name}`).join(', ')}</div>
+        </article>`;
+      }).join('');
+
+      document.getElementById('hotspot-conflict-badge').textContent = `${conflictCount} Schema Contention Alert${conflictCount === 1 ? '' : 's'}`;
+
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          switchView('view-sandboxes');
+          await inspectSandbox(btn.dataset.jump);
+        });
+      });
+
+      const untouched = catalog.filter((s) => !bySvc.has(s.name));
+      document.getElementById('untouched-summary').textContent =
+        `${untouched.length} Untouched Baseline Services (0 Active PR Overlays · 100% Stable) — Click to browse`;
+      renderUntouchedList(untouched);
+      document.getElementById('untouched-search').oninput = (e) => {
+        const q = e.target.value.toLowerCase();
+        renderUntouchedList(untouched.filter((s) => `${s.name} ${s.domain}`.toLowerCase().includes(q)));
+      };
+    }
+
+    function renderUntouchedList(list) {
+      document.getElementById('untouched-list').innerHTML = list.slice(0, 120).map((s) =>
+        `<span class="pill pill-base">${s.name} (${s.domain})</span>`
+      ).join('') + (list.length > 120 ? `<span class="pill pill-base">... +${list.length - 120} more (use search)</span>` : '');
+    }
+
+    function renderDomains() {
+      const stats = new Map();
+      for (const s of catalog) {
+        if (!stats.has(s.domain)) stats.set(s.domain, { total: 0, workers: 0, prs: new Set(), overlays: 0, t2: 0, cost: 0 });
+        const st = stats.get(s.domain);
+        st.total++;
+        if (s.kind === 'sns-sqs-worker') st.workers++;
+      }
+
+      for (const sb of sandboxes) {
+        const sbDoms = getSandboxDomains(sb);
+        for (const d of sbDoms) {
+          const st = stats.get(d);
+          if (!st) continue;
+          st.prs.add(sb.sandboxId);
+          st.cost += sb.guardrails.estimatedHourlyCostUsd / sbDoms.length;
+        }
+        for (const ov of sb.overlays) {
+          const svc = catalogMap.get(ov.serviceName);
+          const st = svc ? stats.get(svc.domain) : null;
+          if (!st) continue;
+          st.overlays++;
+          if (ov.hasSchemaMigration) st.t2++;
+        }
+      }
+
+      const sorted = Array.from(stats.entries()).sort((a, b) => b[1].prs.size - a[1].prs.size);
+      document.getElementById('cnt-domains').textContent = sorted.length;
+
+      document.getElementById('domain-grid').innerHTML = sorted.map(([domain, st]) => {
+        const pct = Math.min(100, Math.round((st.overlays / Math.max(1, st.total)) * 100 * 6));
+        return `<article class="domain-card" data-domain="${domain}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:var(--bright);font-size:0.95rem;">${domain}</strong>
+            <span class="pill ${st.prs.size ? 'pill-eph' : 'pill-base'}">${st.prs.size} PR${st.prs.size === 1 ? '' : 's'}</span>
+          </div>
+          <div class="mono" style="color:var(--muted);font-size:0.75rem;">
+            ${st.total} services (${st.workers} async workers) · ${st.overlays} active slices
+          </div>
+          <div class="heat-bar"><div class="heat-fill" style="width:${st.overlays ? Math.max(10, pct) : 0}%"></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;">
+            <span class="pill ${st.t2 ? 'pill-t2' : 'pill-ok'}">${st.t2} Tier-2 DB Clone${st.t2 === 1 ? '' : 's'}</span>
+            <span class="mono" style="color:var(--emerald);">$${st.cost.toFixed(3)}/hr</span>
+          </div>
+        </article>`;
+      }).join('');
+
+      document.querySelectorAll('.domain-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          activeDomainFilter = card.dataset.domain;
+          document.getElementById('filter-domain').value = activeDomainFilter;
+          switchView('view-sandboxes');
+          renderSparseTable();
+        });
+      });
+    }
+
+    function renderTracerOptions() {
+      const sel = document.getElementById('tr-sandbox');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="baseline">baseline (untagged traffic)</option>` +
+        sandboxes.map((sb) => `<option value="${sb.sandboxId}">baggage: ${sb.baggageHeader} — ${getTeam(sb)}</option>`).join('');
+      if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+      else if (sandboxes.length) sel.value = sandboxes[0].sandboxId;
+
+      const hotCounts = new Map();
+      for (const sb of sandboxes) {
+        for (const ov of sb.overlays) hotCounts.set(ov.serviceName, (hotCounts.get(ov.serviceName) || 0) + 1);
+      }
+      const hot = Array.from(hotCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => n);
+      const quickList = hot.length ? hot : catalog.slice(0, 6).map((s) => s.name);
+      if (!document.getElementById('tr-service').value && quickList[0]) {
+        document.getElementById('tr-service').value = quickList[0];
+      }
+      document.getElementById('tr-quick-chips').innerHTML = `<span style="font-size:0.75rem;color:var(--muted);">Quick entrypoints:</span>` +
+        quickList.map((h) => `<button type="button" class="facet-btn" data-entry="${h}">${h}</button>`).join('');
+      document.querySelectorAll('[data-entry]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.getElementById('tr-service').value = b.dataset.entry;
+          runTrace();
+        });
+      });
+    }
+
+    function runTrace() {
+      const sbId = document.getElementById('tr-sandbox').value;
+      const entryName = document.getElementById('tr-service').value.trim();
+      const out = document.getElementById('tr-output');
+      const entrySvc = catalogMap.get(entryName);
+      if (!entrySvc) {
+        out.innerHTML = `<div class="hop-card">Service "${entryName}" not found in the 500-service catalog. Pick one from autocomplete.</div>`;
+        return;
+      }
+
+      const sb = sandboxes.find((s) => s.sandboxId === sbId);
+      const chain = [];
+      const visited = new Set();
+      function walk(name, depth) {
+        if (visited.has(name) || depth > 2) return;
+        visited.add(name);
+        const s = catalogMap.get(name);
+        if (!s) return;
+        chain.push({ svc: s, hop: depth });
+        for (const dep of s.dependsOn || []) walk(dep, depth + 1);
+        for (const topic of s.publishesTopics || []) {
+          let added = 0;
+          for (const sub of catalog) {
+            if (sub.subscribesTopic === topic && added < 3) {
+              walk(sub.name, depth + 1);
+              added++;
+            }
+          }
+        }
+      }
+      walk(entryName, 0);
+
+      out.innerHTML = chain.map(({ svc, hop }, idx) => {
+        const ov = sb?.overlays.find((o) => o.serviceName === svc.name);
+        const concurrent = sandboxes.filter((x) => x.overlays.some((o) => o.serviceName === svc.name)).length;
+        const dbPlan = (sb?.dataIsolationPlan || []).filter((d) => d.serviceName === svc.name);
+        const isHit = Boolean(ov);
+        const target = isHit
+          ? (svc.kind === 'sns-sqs-worker'
+              ? `SNS Filter {"sandbox_id":["${sbId}"]} → SQS ${svc.name}-${sbId}-queue`
+              : `Istio match [baggage: sandbox-id=${sbId}] → ${sb.routingTable[svc.name]}`)
+          : (svc.kind === 'sns-sqs-worker'
+              ? `Baseline SQS ${svc.baselineQueueName} (Untouched shared/baseline)`
+              : `${svc.k8sServiceHost || svc.name} (Baseline fallback — forwards baggage)`);
+
+        return `<article class="hop-card ${isHit ? 'hit' : 'fallback'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="mono" style="color:var(--muted);">HOP ${idx + 1} · ${svc.domain}</span>
+            <span class="pill ${isHit ? (ov.hasSchemaMigration ? 'pill-t2' : 'pill-eph') : 'pill-ok'}">${isHit ? 'EPHEMERAL OVERLAY' : 'BASELINE FALLBACK'}</span>
+          </div>
+          <strong style="color:var(--bright);font-size:0.95rem;">${svc.name} <span class="mono" style="color:var(--muted);">(${svc.kind})</span></strong>
+          <div class="mono" style="color:${isHit ? 'var(--amber)' : 'var(--emerald)'};font-size:0.74rem;">${target}</div>
+          <div class="mono" style="font-size:0.71rem;color:#cbd5e1;">
+            Data: ${isHit && dbPlan.length ? dbPlan.map((d) => `${d.engine} [${d.tier}] → ${d.targetIdentifier}`).join(' | ') : svc.dataStores.map((d) => `${d.engine}: ${d.name} (baseline)`).join(', ')}
+          </div>
+          <div style="font-size:0.73rem;color:var(--muted);">Isolation: ${concurrent} concurrent PR overlay(s) on this service · Zero cross-talk</div>
+        </article>`;
+      }).join('');
+    }
+
+    function renderFinops() {
+      document.getElementById('blocks-pill').textContent = `${blockedEvents.length} Blocked`;
+      document.getElementById('blocks-list').innerHTML = blockedEvents.length
+        ? blockedEvents.map((b) => `
+          <div class="block-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="color:var(--bright);">${b.sandboxId} · ${b.team}</strong>
+              <span class="pill pill-err">HTTP 422 BLOCKED</span>
+            </div>
+            <div class="mono" style="font-size:0.72rem;color:var(--muted);">Owner: ${b.owner} · Requested: ${b.overlays.slice(0, 4).join(', ')}${b.overlays.length > 4 ? ` (+${b.overlays.length - 4} more)` : ''}</div>
+            ${b.violations.map((v) => `
+              <div style="font-size:0.78rem;color:#fecdd3;"><strong>[${v.ruleId}]</strong> ${v.message}</div>
+              <div style="font-size:0.74rem;color:var(--emerald);">Fix: ${v.remediation}</div>
+            `).join('')}
+          </div>
+        `).join('')
+        : '<div style="color:var(--muted);font-size:0.84rem;">No guardrail violations recorded yet. Try creating a sandbox with db.r6g.16xlarge or Public DB to test live blocking.</div>';
+
+      const bySpend = [...sandboxes].sort((a, b) => b.guardrails.estimatedHourlyCostUsd - a.guardrails.estimatedHourlyCostUsd);
+      document.getElementById('spend-body').innerHTML = bySpend.map((sb) => {
+        const t2Count = (sb.dataIsolationPlan || []).filter((d) => d.tier === 'tier2-isolated').length;
+        return `<tr>
+          <td><strong style="color:var(--bright);">${sb.sandboxId}</strong><div style="font-size:0.72rem;color:var(--muted);">${getTeam(sb)} · ${sb.owner}</div></td>
+          <td><span class="pill ${t2Count ? 'pill-t2' : 'pill-ok'}">${t2Count ? `${t2Count} T2 Clone(s)` : 'T1 Logical'}</span></td>
+          <td class="mono">${minutesLeft(sb.expiresAt)}</td>
+          <td class="mono" style="color:var(--emerald);">$${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}/h</td>
+          <td><button type="button" class="btn-sm btn-danger" data-kill="${sb.sandboxId}">Reap</button></td>
+        </tr>`;
+      }).join('');
+
+      document.querySelectorAll('[data-kill]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await api(`/api/v1/sandboxes/${encodeURIComponent(btn.dataset.kill)}`, { method: 'DELETE' });
+          await loadAll();
+        });
+      });
+    }
+
+    function renderPicker() {
+      const q = document.getElementById('picker-search').value.toLowerCase();
+      document.getElementById('picker-selected').innerHTML = Array.from(pickerSelected).map((name) =>
+        `<span class="pill pill-eph" style="cursor:pointer;" data-rm="${name}">${name} ✕</span>`
+      ).join('') || '<span style="font-size:0.75rem;color:var(--muted);">Select 1+ services below...</span>';
+
+      document.querySelectorAll('[data-rm]').forEach((el) => {
+        el.addEventListener('click', () => { pickerSelected.delete(el.dataset.rm); renderPicker(); });
+      });
+
+      const matches = catalog.filter((s) => `${s.name} ${s.domain}`.toLowerCase().includes(q)).slice(0, 40);
+      document.getElementById('picker-list').innerHTML = matches.map((s) => `
+        <label class="picker-row">
+          <span><input type="checkbox" value="${s.name}" ${pickerSelected.has(s.name) ? 'checked' : ''}> <strong>${s.name}</strong> <span style="color:var(--muted);">(${s.domain})</span></span>
+          <span class="pill ${s.kind === 'sns-sqs-worker' ? 'pill-eph' : 'pill-base'}">${s.kind}</span>
+        </label>
+      `).join('');
+
+      document.querySelectorAll('#picker-list input[type="checkbox"]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          if (cb.checked) pickerSelected.add(cb.value);
+          else pickerSelected.delete(cb.value);
+          renderPicker();
+        });
+      });
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.primary-nav .nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll('.sub-tabs button[role="tab"]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.sub-tabs button[role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        document.querySelectorAll('#inspector [role="tabpanel"]').forEach((p) => { p.hidden = p.id !== tab.dataset.panel; });
+      });
+    });
+
+    document.querySelectorAll('.facet-btn[data-tier]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTierFilter = btn.dataset.tier;
+        document.querySelectorAll('.facet-btn[data-tier]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderSparseTable();
+      });
+    });
+
+    document.getElementById('filter-domain').addEventListener('change', (e) => {
+      activeDomainFilter = e.target.value;
+      renderSparseTable();
+    });
+
+    document.getElementById('global-search').addEventListener('input', (e) => {
+      globalQuery = e.target.value.toLowerCase();
+      renderSparseTable();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('global-search').focus();
+      }
+    });
+
+    document.getElementById('tr-sandbox').addEventListener('change', runTrace);
+    document.getElementById('tr-run-btn').addEventListener('click', runTrace);
+    document.getElementById('tr-service').addEventListener('change', runTrace);
+
+    document.getElementById('trace-this-btn').addEventListener('click', () => {
+      if (!selectedId) return;
+      const sb = sandboxes.find((s) => s.sandboxId === selectedId);
+      document.getElementById('tr-sandbox').value = selectedId;
+      if (sb?.overlays[0]) document.getElementById('tr-service').value = sb.overlays[0].serviceName;
+      switchView('view-tracer');
+      runTrace();
+    });
+
+    document.getElementById('extend-btn').addEventListener('click', async () => {
+      if (!selectedId) return;
+      await api(`/api/v1/sandboxes/${encodeURIComponent(selectedId)}/extend`, { method: 'POST', body: JSON.stringify({ addMinutes: 60 }) });
+      await loadAll();
+    });
+
+    document.getElementById('destroy-btn').addEventListener('click', async () => {
+      if (!selectedId) return;
+      await api(`/api/v1/sandboxes/${encodeURIComponent(selectedId)}`, { method: 'DELETE' });
+      selectedId = null;
+      await loadAll();
+    });
+
+    document.getElementById('sweep-btn').addEventListener('click', async () => {
+      await api('/api/v1/sweep', { method: 'POST' });
+      await loadAll();
+    });
+
+    const dialog = document.getElementById('deploy-dialog');
+    document.getElementById('open-deploy-btn').addEventListener('click', () => {
+      document.getElementById('form-alert').className = 'alert';
+      dialog.showModal();
+    });
+    document.getElementById('close-deploy-btn').addEventListener('click', () => dialog.close());
+    document.getElementById('picker-search').addEventListener('input', renderPicker);
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('form-alert');
+      const body = {
+        sandboxId: document.getElementById('sb-id').value.trim(),
+        team: document.getElementById('sb-team').value.trim(),
+        owner: document.getElementById('sb-owner').value.trim(),
+        overlays: Array.from(pickerSelected).map((serviceName) => ({
+          serviceName,
+          branch: document.getElementById('sb-branch').value.trim(),
+          hasSchemaMigration: document.getElementById('sb-schema').checked,
+          requestedDbInstanceClass: document.getElementById('sb-db-class').value,
+          publiclyAccessible: document.getElementById('sb-public').checked,
+        })),
+      };
+      const { status, data } = await api('/api/v1/sandboxes', { method: 'POST', body: JSON.stringify(body) });
+      alertEl.className = 'alert show ' + (status < 300 ? 'alert-ok' : 'alert-err');
+      if (status < 300) {
+        alertEl.textContent = `Sandbox "${data.sandbox.sandboxId}" active! Est. cost: $${data.guardrails.estimatedHourlyCostUsd.toFixed(4)}/hr.`;
+        selectedId = data.sandbox.sandboxId;
+        await loadAll();
+        setTimeout(() => dialog.close(), 700);
+      } else {
+        alertEl.innerHTML = `<strong>Blocked by Banking Guardrails (logged in FinOps Inbox):</strong><br>` +
+          data.guardrails.violations.map((v) => `• [${v.ruleId}] ${v.message}`).join('<br>');
+        await loadAll();
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "@drydock/routing-sdk",
+  "version": "1.0.0",
+  "description": "DryDock request-level routing, W3C baggage propagation, SNS/SQS attribute isolation, and multi-engine DB isolation SDK",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test ./tests/*.test.ts"
+  }
+}

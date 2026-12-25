@@ -1,0 +1,5 @@
+.drydock-state/
+node_modules/
+dist/
+.env
+*.log

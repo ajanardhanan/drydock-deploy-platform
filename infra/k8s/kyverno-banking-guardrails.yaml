@@ -1,0 +1,46 @@
+# DryDock — Kyverno ClusterPolicy Banking Guardrails for Ephemeral Pods
+# Enforces mandatory TTL labels, non-root execution, and strict CPU/memory caps on EKS.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: drydock-ephemeral-banking-guardrails
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-drydock-ttl-and-owner
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              selector:
+                matchExpressions:
+                  - key: drydock.platform.dev/sandbox-id
+                    operator: Exists
+      validate:
+        message: "Every ephemeral pod must declare drydock.platform.dev/owner and drydock.platform.dev/ttl-expires-at."
+        pattern:
+          metadata:
+            labels:
+              drydock.platform.dev/owner: "?*"
+              drydock.platform.dev/ttl-expires-at: "?*"
+    - name: enforce-ephemeral-resource-caps
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+              selector:
+                matchExpressions:
+                  - key: drydock.platform.dev/sandbox-id
+                    operator: Exists
+      validate:
+        message: "Ephemeral pods must set memory limits <= 1Gi and run as non-root."
+        pattern:
+          spec:
+            securityContext:
+              runAsNonRoot: true
+            containers:
+              - resources:
+                  limits:
+                    memory: "<= 1Gi"
+                    cpu: "<= 1000m"

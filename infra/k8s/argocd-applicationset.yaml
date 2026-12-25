@@ -1,0 +1,45 @@
+# DryDock — Argo CD ApplicationSet (Pull Request Generator) for 500-Service EKS
+# Deploys ONLY the PR-modified service overlay pod + Istio VirtualService into the shared EKS cluster.
+# Replace <GITHUB_ORG> and <SERVICE_REPO> (or generate one ApplicationSet per domain/repo).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: drydock-pr-overlays
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - pullRequest:
+        github:
+          owner: <GITHUB_ORG>
+          repo: <SERVICE_REPO>
+          labels:
+            - drydock:ephemeral
+        requeueAfterSeconds: 30
+  template:
+    metadata:
+      name: "{{.branch_slug}}-pr-{{.number}}"
+      labels:
+        drydock.platform.dev/sandbox-id: "pr-{{.number}}"
+    spec:
+      project: drydock-ephemeral
+      source:
+        repoURL: https://github.com/<GITHUB_ORG>/<SERVICE_REPO>.git
+        targetRevision: "{{.head_sha}}"
+        path: deploy/k8s
+        helm:
+          parameters:
+            - name: sandbox.enabled
+              value: "true"
+            - name: sandbox.id
+              value: "pr-{{.number}}"
+            - name: image.tag
+              value: "pr-{{.number}}-{{.head_short_sha}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: baseline
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

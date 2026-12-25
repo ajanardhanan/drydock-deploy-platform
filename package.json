@@ -1,0 +1,14 @@
+{
+  "name": "drydock-deploy-platform",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DryDock — Request-Level Virtual Ephemeral Environment Platform for 500-Component AWS Banking Architectures",
+  "scripts": {
+    "start": "node ./packages/control-plane/src/server.ts",
+    "cli": "node ./packages/cli/src/drydock.ts",
+    "mcp": "node ./packages/mcp-server/src/server.ts",
+    "test:unit": "node --test ./packages/control-plane/tests/platform.test.ts",
+    "test:e2e": "node --test ./e2e-harness/run-e2e.test.ts",
+    "test": "node --test ./packages/control-plane/tests/platform.test.ts ./e2e-harness/run-e2e.test.ts"
+  }
+}

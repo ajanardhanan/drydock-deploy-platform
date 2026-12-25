@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DryDockEngine } from './engine.ts';
 import { loadCatalogFromFile } from '../../cli/src/catalog-loader.ts';
 import { buildEnterprise500Catalog } from '../../cli/src/enterprise-500-catalog.ts';
@@ -143,10 +143,10 @@ export function createControlPlaneServer(engine?: DryDockEngine) {
   });
 }
 
-if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}`) {
-  const port = Number(process.env.DRYDOCK_PORT ?? 7070);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const port = Number(process.env.PORT ?? process.env.DRYDOCK_PORT ?? 7070);
   const server = createControlPlaneServer();
-  server.listen(port, () => {
-    console.log(`DryDock Control Plane & Dashboard running at http://localhost:${port}`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`DryDock Control Plane & Dashboard running at http://0.0.0.0:${port}`);
   });
 }

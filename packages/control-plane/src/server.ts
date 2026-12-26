@@ -86,7 +86,13 @@ export function createControlPlaneServer(engine?: DryDockEngine) {
       }
 
       if (req.method === 'GET' && path === '/api/v1/sandboxes') {
-        return sendJson(res, 200, { sandboxes: ctrl.listSandboxes() });
+        const includeDestroyed = url.searchParams.get('includeDestroyed') === 'true';
+        const list = ctrl.listSandboxes(includeDestroyed);
+        return sendJson(res, 200, {
+          sandboxes: list,
+          activeCount: list.filter((s) => s.status === 'ACTIVE').length,
+          destroyedCount: list.filter((s) => s.status !== 'ACTIVE').length,
+        });
       }
 
       if (req.method === 'GET' && path === '/api/v1/guardrails/blocks') {
@@ -122,6 +128,60 @@ export function createControlPlaneServer(engine?: DryDockEngine) {
           const destroyed = ctrl.destroySandbox(id);
           return sendJson(res, 200, { sandbox: destroyed });
         }
+      }
+
+      const verifyMatch = path.match(/^\/api\/v1\/sandboxes\/([^/]+)\/verify$/);
+      if (verifyMatch && req.method === 'POST') {
+        const id = decodeURIComponent(verifyMatch[1]);
+        const sb = ctrl.getSandbox(id);
+        if (!sb) return sendJson(res, 404, { error: `Sandbox "${id}" not found` });
+
+        const httpOverlays = sb.overlays.filter((o) => ctrl.getService(o.serviceName)?.kind === 'http-api');
+        const workerOverlays = sb.overlays.filter((o) => ctrl.getService(o.serviceName)?.kind === 'sns-sqs-worker');
+
+        const checks: Array<{ name: string; passed: boolean; detail: string }> = [
+          {
+            name: 'Sandbox Active & Guardrails Compliant',
+            passed: sb.status === 'ACTIVE' && sb.guardrails.passed,
+            detail: `status=${sb.status}, cost=$${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}/hr, violations=${sb.guardrails.violations.filter((v) => v.severity === 'ERROR').length}`,
+          },
+          {
+            name: 'Sync HTTP W3C Baggage Isolation',
+            passed: httpOverlays.every((o) => Boolean(sb.routingTable[o.serviceName])) && (httpOverlays.length === 0 || sb.istioYaml.includes(`sandbox-id=${sb.sandboxId}`)),
+            detail: httpOverlays.length
+              ? `Verified baggage: ${sb.baggageHeader} -> Istio VirtualService routes for ${httpOverlays.map((o) => o.serviceName).join(', ')}`
+              : 'No HTTP API overlays in this sandbox (worker-only)',
+          },
+          {
+            name: 'Async SNS -> SQS Zero-Draining Filter Policies',
+            passed: workerOverlays.every((w) =>
+              sb.snsFilters.some(
+                (f) =>
+                  f.workerService === w.serviceName &&
+                  JSON.stringify(f.ephemeralFilterPolicy).includes(sb.sandboxId) &&
+                  JSON.stringify(f.baselineFilterPolicy).includes('"exists":false')
+              )
+            ),
+            detail: workerOverlays.length
+              ? `Verified ${sb.snsFilters.length} SNS Subscription Filter Policy pair(s): ephemeral=["${sb.sandboxId}"] vs baseline={"exists":false}`
+              : 'No async SQS worker overlays in this sandbox',
+          },
+          {
+            name: 'Tiered Data Store Isolation Plan',
+            passed: sb.dataIsolationPlan.length > 0,
+            detail: `Verified ${sb.dataIsolationPlan.length} isolated data target(s): ${sb.dataIsolationPlan.map((d) => `${d.engine}:${d.targetIdentifier}`).slice(0, 4).join(', ')}`,
+          },
+        ];
+
+        const passed = checks.every((c) => c.passed);
+        const verification = {
+          passed,
+          summary: `${checks.filter((c) => c.passed).length}/${checks.length} DryDock isolation checks PASSED for ${sb.sandboxId}`,
+          executedAt: new Date().toISOString(),
+          checks,
+        };
+        const updated = ctrl.recordVerification(id, verification);
+        return sendJson(res, 200, { ok: passed, sandbox: updated, verification });
       }
 
       const extendMatch = path.match(/^\/api\/v1\/sandboxes\/([^/]+)\/extend$/);

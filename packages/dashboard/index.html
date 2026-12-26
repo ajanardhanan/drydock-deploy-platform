@@ -961,7 +961,7 @@
     async function loadAll() {
       const [svcRes, sbRes, blkRes] = await Promise.all([
         api('/api/v1/services'),
-        api('/api/v1/sandboxes'),
+        api('/api/v1/sandboxes?includeDestroyed=true'),
         api('/api/v1/guardrails/blocks'),
       ]);
 
@@ -1025,9 +1025,11 @@
 
       const hotServices = new Set(sandboxes.flatMap((s) => s.overlays.map((o) => o.serviceName)));
 
-      document.getElementById('hdr-catalog').textContent = `${totalSvcs} Services · 10 Domains`;
-      document.getElementById('hdr-prs').textContent = `${prCount} Active PRs`;
-      document.getElementById('cnt-sandboxes').textContent = prCount;
+      const activeCount = sandboxes.filter((s) => s.status === 'ACTIVE').length;
+      const destroyedCount = sandboxes.length - activeCount;
+      document.getElementById('hdr-catalog').textContent = `${totalSvcs} Services · ${new Set(catalog.map((s) => s.domain)).size} Domains`;
+      document.getElementById('hdr-prs').textContent = `${activeCount} Active · ${destroyedCount} Archived`;
+      document.getElementById('cnt-sandboxes').textContent = sandboxes.length;
       document.getElementById('cnt-hotspots').textContent = hotServices.size;
       document.getElementById('cnt-blocks').textContent = blockedEvents.length;
 
@@ -1071,6 +1073,8 @@
         return `<tr data-id="${sb.sandboxId}" class="${sb.sandboxId === selectedId ? 'selected' : ''}">
           <td>
             <strong style="color:var(--bright);">${sb.sandboxId}</strong>
+            <span class="pill ${sb.status === 'ACTIVE' ? 'pill-ok' : 'pill-base'}" style="margin-left:4px;">${sb.status}</span>
+            ${sb.lastVerification?.passed ? `<span class="pill pill-eph" style="margin-left:4px;">Verified &#10003;</span>` : ''}
             ${sb.groupTag ? `<span class="pill pill-team" style="margin-left:4px;">multi-repo</span>` : ''}
             <div class="mono" style="color:var(--muted);font-size:0.72rem;margin-top:2px;">${branch}</div>
           </td>
@@ -1091,7 +1095,7 @@
             </div>
           </td>
           <td><span class="pill ${t2 ? 'pill-t2' : 'pill-ok'}">${t2 ? 'T2 Clone' : 'T1 Logical'}</span></td>
-          <td class="mono">${minutesLeft(sb.expiresAt)}</td>
+          <td class="mono">${sb.status === 'ACTIVE' ? minutesLeft(sb.expiresAt) : 'Torn down'}</td>
           <td class="mono" style="color:var(--emerald);">$${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}</td>
         </tr>`;
       }).join('');
@@ -1422,7 +1426,7 @@
         return `<tr>
           <td><strong style="color:var(--bright);">${sb.sandboxId}</strong><div style="font-size:0.72rem;color:var(--muted);">${getTeam(sb)} · ${sb.owner}</div></td>
           <td><span class="pill ${t2Count ? 'pill-t2' : 'pill-ok'}">${t2Count ? `${t2Count} T2 Clone(s)` : 'T1 Logical'}</span></td>
-          <td class="mono">${minutesLeft(sb.expiresAt)}</td>
+          <td class="mono">${sb.status === 'ACTIVE' ? minutesLeft(sb.expiresAt) : 'Torn down'}</td>
           <td class="mono" style="color:var(--emerald);">$${sb.guardrails.estimatedHourlyCostUsd.toFixed(3)}/h</td>
           <td><button type="button" class="btn-sm btn-danger" data-kill="${sb.sandboxId}">Reap</button></td>
         </tr>`;

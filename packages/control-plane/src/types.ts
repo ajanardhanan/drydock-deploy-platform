@@ -106,5 +106,27 @@ export interface SandboxRecord {
     summary: string;
     executedAt: string;
     checks: Array<{ name: string; passed: boolean; detail: string }>;
+    testArtifacts?: {
+      epicKey?: string;
+      e2eTestPath?: string;
+      e2eTestUrl?: string;
+      e2eResultPath?: string;
+      e2eResultUrl?: string;
+      e2ePrUrl?: string;
+      e2ePassed?: number;
+      e2eFailed?: number;
+      e2eCases?: Array<{ name: string; status: 'PASS' | 'FAIL'; durationMs?: number }>;
+      componentTests?: Array<{
+        repo: string;
+        testFilePath: string;
+        testFileUrl: string;
+        resultFilePath: string;
+        resultFileUrl: string;
+        passed: number;
+        failed: number;
+        durationMs?: number;
+        cases?: Array<{ name: string; suite?: string; status: 'PASS' | 'FAIL'; durationMs?: number }>;
+      }>;
+    };
   };
 }

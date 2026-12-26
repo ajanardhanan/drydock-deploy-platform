@@ -135,6 +135,7 @@ export function createControlPlaneServer(engine?: DryDockEngine) {
         const id = decodeURIComponent(verifyMatch[1]);
         const sb = ctrl.getSandbox(id);
         if (!sb) return sendJson(res, 404, { error: `Sandbox "${id}" not found` });
+        const body = JSON.parse((await readBody(req)) || '{}');
 
         const httpOverlays = sb.overlays.filter((o) => ctrl.getService(o.serviceName)?.kind === 'http-api');
         const workerOverlays = sb.overlays.filter((o) => ctrl.getService(o.serviceName)?.kind === 'sns-sqs-worker');
@@ -179,6 +180,7 @@ export function createControlPlaneServer(engine?: DryDockEngine) {
           summary: `${checks.filter((c) => c.passed).length}/${checks.length} DryDock isolation checks PASSED for ${sb.sandboxId}`,
           executedAt: new Date().toISOString(),
           checks,
+          testArtifacts: body.testArtifacts ?? sb.lastVerification?.testArtifacts,
         };
         const updated = ctrl.recordVerification(id, verification);
         return sendJson(res, 200, { ok: passed, sandbox: updated, verification });

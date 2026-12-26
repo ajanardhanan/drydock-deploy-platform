@@ -744,13 +744,15 @@
         <div class="ego-hidden-banner" id="ego-banner"></div>
 
         <div class="sub-tabs" role="tablist" aria-label="Sandbox generated artifacts">
-          <button type="button" role="tab" data-panel="panel-sns" aria-selected="true">SNS/SQS Filters</button>
+          <button type="button" role="tab" data-panel="panel-tests" aria-selected="true">Tests &amp; GitHub Results</button>
+          <button type="button" role="tab" data-panel="panel-sns" aria-selected="false">SNS/SQS Filters</button>
           <button type="button" role="tab" data-panel="panel-data" aria-selected="false">5-Engine Data Plan</button>
           <button type="button" role="tab" data-panel="panel-istio" aria-selected="false">Istio YAML</button>
           <button type="button" role="tab" data-panel="panel-guard" aria-selected="false">Guardrails</button>
         </div>
 
-        <div id="panel-sns" role="tabpanel"><pre id="out-sns"></pre></div>
+        <div id="panel-tests" role="tabpanel"><div id="out-tests"></div></div>
+        <div id="panel-sns" role="tabpanel" hidden><pre id="out-sns"></pre></div>
         <div id="panel-data" role="tabpanel" hidden><pre id="out-data"></pre></div>
         <div id="panel-istio" role="tabpanel" hidden><pre id="out-istio"></pre></div>
         <div id="panel-guard" role="tabpanel" hidden><pre id="out-guard"></pre></div>
@@ -1075,6 +1077,7 @@
             <strong style="color:var(--bright);">${sb.sandboxId}</strong>
             <span class="pill ${sb.status === 'ACTIVE' ? 'pill-ok' : 'pill-base'}" style="margin-left:4px;">${sb.status}</span>
             ${sb.lastVerification?.passed ? `<span class="pill pill-eph" style="margin-left:4px;">Verified &#10003;</span>` : ''}
+            ${sb.lastVerification?.testArtifacts?.e2eResultUrl ? `<a href="${sb.lastVerification.testArtifacts.e2eResultUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="pill pill-team" style="margin-left:4px;text-decoration:none;">E2E Results &#8599;</a>` : ''}
             ${sb.groupTag ? `<span class="pill pill-team" style="margin-left:4px;">multi-repo</span>` : ''}
             <div class="mono" style="color:var(--muted);font-size:0.72rem;margin-top:2px;">${branch}</div>
           </td>
@@ -1186,6 +1189,7 @@
         <span class="pill pill-base">${hiddenCount} unrelated baseline services hidden</span>
       `;
 
+      document.getElementById('out-tests').innerHTML = renderVerificationEvidence(sb);
       document.getElementById('out-sns').textContent = JSON.stringify(sb.snsFilters, null, 2);
       document.getElementById('out-data').textContent = JSON.stringify(sb.dataIsolationPlan, null, 2);
       document.getElementById('out-istio').textContent = sb.istioYaml || '# No HTTP services overlaid in this sandbox.';
@@ -1194,6 +1198,85 @@
       document.querySelectorAll('#sparse-body tr[data-id]').forEach((tr) => {
         tr.classList.toggle('selected', tr.dataset.id === selectedId);
       });
+    }
+
+    function renderVerificationEvidence(sb) {
+      const ver = sb.lastVerification;
+      if (!ver) {
+        return `<div style="padding:14px;color:var(--muted);font-size:0.82rem;background:#09101f;border:1px solid var(--border);border-radius:10px;">
+          No Phase H test verification recorded for <strong>${sb.sandboxId}</strong> yet. Run Phase H tests in SDD Lifecycle Orchestrator to attach component tests, E2E integration tests, and GitHub result links here.
+        </div>`;
+      }
+      const ta = ver.testArtifacts || {};
+      const compTests = Array.isArray(ta.componentTests) ? ta.componentTests : [];
+      const e2eCases = Array.isArray(ta.e2eCases) ? ta.e2eCases : [];
+
+      const e2eLinks = [
+        ta.e2eTestUrl ? `<a href="${ta.e2eTestUrl}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;color:var(--accent);">E2E Test Suite &#8599;</a>` : '',
+        ta.e2eResultUrl ? `<a href="${ta.e2eResultUrl}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;color:var(--emerald);">E2E Run Results &#8599;</a>` : '',
+        ta.e2ePrUrl ? `<a href="${ta.e2ePrUrl}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;color:var(--bright);">spec-repo PR &#8599;</a>` : '',
+      ].filter(Boolean).join(' ');
+
+      const e2eSection = `
+        <div style="padding:12px 14px;background:#09101f;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="color:var(--bright);font-size:0.86rem;">End-to-End Integration Tests ${ta.epicKey ? `(${ta.epicKey})` : ''}</strong>
+              <span class="pill ${ver.passed && (ta.e2eFailed || 0) === 0 ? 'pill-ok' : 'pill-t2'}" style="margin-left:6px;">
+                ${ta.e2ePassed !== undefined ? `${ta.e2ePassed} Passed · ${ta.e2eFailed || 0} Failed` : ver.summary}
+              </span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${e2eLinks}</div>
+          </div>
+          ${ta.e2eTestPath ? `<div class="mono" style="font-size:0.72rem;color:var(--muted);margin-bottom:8px;">Spec-Repo Paths: ${ta.e2eTestPath} &middot; ${ta.e2eResultPath || ''}</div>` : ''}
+          <div style="display:grid;gap:5px;">
+            ${e2eCases.map((c) => `
+              <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.77rem;padding:5px 8px;background:#0d1629;border-radius:6px;border:1px solid var(--border);">
+                <span style="color:var(--bright);"><span style="color:${c.status === 'PASS' ? 'var(--emerald)' : '#fb7185'};font-weight:700;margin-right:6px;">${c.status === 'PASS' ? '✓' : '✕'}</span>${c.name}</span>
+                <span class="mono" style="color:var(--muted);">${c.durationMs ?? 0}ms</span>
+              </div>
+            `).join('')}
+            ${(ver.checks || []).map((c) => `
+              <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.77rem;padding:5px 8px;background:#0d1629;border-radius:6px;border:1px solid var(--border);">
+                <span style="color:var(--bright);"><span style="color:${c.passed ? 'var(--emerald)' : '#fb7185'};font-weight:700;margin-right:6px;">${c.passed ? '✓' : '✕'}</span><strong>[DryDock] ${c.name}</strong> — <span style="color:var(--muted);">${c.detail}</span></span>
+                <span class="pill ${c.passed ? 'pill-ok' : 'pill-t2'}">${c.passed ? 'PASS' : 'FAIL'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const compSection = compTests.length
+        ? `<div style="padding:12px 14px;background:#09101f;border:1px solid var(--border);border-radius:10px;">
+            <strong style="color:var(--bright);font-size:0.86rem;display:block;margin-bottom:8px;">Component Tests &amp; Checked-In Results Per Repository (${compTests.length} components)</strong>
+            <div style="display:grid;gap:8px;">
+              ${compTests.map((ct) => `
+                <div style="padding:9px 11px;background:#0d1629;border:1px solid var(--border);border-radius:8px;">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                    <div>
+                      <strong class="mono" style="color:var(--bright);font-size:0.8rem;">${ct.repo}</strong>
+                      <span class="pill ${ct.failed === 0 ? 'pill-ok' : 'pill-t2'}" style="margin-left:6px;">${ct.passed} Passed · ${ct.failed} Failed</span>
+                      ${ct.durationMs ? `<span class="mono" style="color:var(--muted);font-size:0.72rem;margin-left:6px;">${ct.durationMs}ms</span>` : ''}
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                      ${ct.testFileUrl ? `<a href="${ct.testFileUrl}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;color:var(--accent);">Component Test &#8599;</a>` : ''}
+                      ${ct.resultFileUrl ? `<a href="${ct.resultFileUrl}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;color:var(--emerald);">Test Results &#8599;</a>` : ''}
+                    </div>
+                  </div>
+                  <div class="mono" style="font-size:0.71rem;color:var(--muted);margin-bottom:5px;">${ct.testFilePath} &middot; ${ct.resultFilePath}</div>
+                  ${Array.isArray(ct.cases) && ct.cases.length ? `<div style="display:grid;gap:3px;">${ct.cases.map((tc) => `
+                    <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.75rem;color:#cbd5e1;">
+                      <span><span style="color:${tc.status === 'PASS' ? 'var(--emerald)' : '#fb7185'};font-weight:700;margin-right:5px;">${tc.status === 'PASS' ? '✓' : '✕'}</span><span style="color:var(--muted);">[${tc.suite || 'Component'}]</span> ${tc.name}</span>
+                      <span class="mono" style="color:var(--muted);">${tc.durationMs ?? 0}ms</span>
+                    </div>
+                  `).join('')}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>`
+        : '';
+
+      return e2eSection + compSection;
     }
 
     function renderHotspots() {
